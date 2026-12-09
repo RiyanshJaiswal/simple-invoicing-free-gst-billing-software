@@ -406,6 +406,47 @@ test.describe('Serial scanning', () => {
     await expect(line.locator('[id$="-serial-input"]')).toBeFocused();
   });
 
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`credit note serial guidance and focus at ${viewport.width}×${viewport.height}`, async ({ authedPage: page }, testInfo) => {
+      const seed = await seedScanData(page);
+      const imeis = uniqueImeis(2);
+      await receiveSerials(page, seed, imeis);
+      const invoice = await sellSerials(page, seed, imeis);
+
+      await page.setViewportSize(viewport);
+      await page.goto('/credit-notes');
+      await page.getByRole('button', { name: 'New credit note' }).first().click();
+      await selectComboboxOption(page, 'credit-note-ledger', seed.ledgerName);
+      await page.locator('label:has(input[type="checkbox"])', { hasText: invoiceLabel(invoice) }).first().click();
+
+      const hint = page.locator('#credit-note-create-hint');
+      const submit = page.getByRole('button', { name: 'Create credit note', exact: true });
+      const qty = page.locator('#credit-line-input-0');
+      const serial = page.locator('#credit-line-serials-0-first');
+
+      await expect(hint).toHaveText('Tick the serial numbers coming back.');
+      await expect(submit).toHaveAttribute('aria-disabled', 'true');
+      await expect(qty).toBeDisabled();
+      await expect(serial).toBeEnabled();
+
+      // aria-disabled is deliberate: the button guides rather than submits.
+      await submit.click({ force: true });
+      await expect(serial).toBeFocused();
+      await expect(serial).toBeInViewport();
+      await testInfo.attach('serial-focus', { body: await page.screenshot(), contentType: 'image/png' });
+
+      await submit.focus();
+      await page.keyboard.press('Enter');
+      await expect(serial).toBeFocused();
+      await page.keyboard.press('Space');
+      await expect(serial).toBeChecked();
+      await expect(qty).toHaveValue('1');
+      await expect(hint).toHaveCount(0);
+      await expect(submit).not.toHaveAttribute('aria-disabled', 'true');
+      await testInfo.attach('serial-selected', { body: await page.screenshot(), contentType: 'image/png' });
+    });
+  }
+
   test('the scan box keeps focus across consecutive scans', async ({ authedPage: page }) => {
     const seed = await seedScanData(page);
     const imeis = uniqueImeis(2);

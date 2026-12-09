@@ -36,7 +36,20 @@ describe('CreditNoteSerialList (issue 1603)', () => {
     const html = render();
     expect(html).toMatch(/<label class="serial-picker__row is-disabled"><input type="checkbox" disabled=""\/><span class="serial-picker__number">DEMO-IMEI-0003<\/span><span class="serial-picker__meta">Returned on CN-2026-002<\/span>/);
     expect(html).toMatch(/<label class="serial-picker__row is-disabled"><input type="checkbox" disabled=""\/><span class="serial-picker__number">DEMO-IMEI-0006<\/span><span class="serial-picker__meta">Now sold on INV-2026-009<\/span>/);
-    expect(html).toContain('<label class="serial-picker__row"><input type="checkbox"/><span class="serial-picker__number">DEMO-IMEI-0004</span></label>');
+    expect(html).toContain('<label class="serial-picker__row"><input id="credit-line-serials-0-first" type="checkbox"/><span class="serial-picker__number">DEMO-IMEI-0004</span></label>');
+  });
+
+  it('makes the first enabled checkbox and the list addressable for focus', () => {
+    const html = render();
+    expect(html).toContain('<ul id="credit-line-serials-0-list" class="serial-picker__list credit-serials__list" tabindex="-1">');
+    expect(html.match(/id="credit-line-serials-0-first"/g)).toHaveLength(1);
+    expect(html).toContain('<input id="credit-line-serials-0-first" type="checkbox"/><span class="serial-picker__number">DEMO-IMEI-0004');
+    const unavailable = render({ rows: [rows[0]] });
+    expect(unavailable).not.toContain('credit-line-serials-0-first');
+    expect(unavailable).toContain('id="credit-line-serials-0-list"');
+    for (const state of ['loading', 'error'] as const) {
+      expect(render({ state })).toContain('<fieldset class="credit-serials" id="credit-line-serials-0-list" tabindex="-1">');
+    }
   });
 
   it('marks a ticked row and swaps the amber hint for the muted one', () => {
@@ -66,7 +79,7 @@ describe('CreditNoteSerialList (issue 1603)', () => {
 
   it('puts a refusal under the list as an alert the list points at', () => {
     const html = render({ error: 'DEMO-IMEI-0004 can\'t be returned: it was already returned on another note. The list is updated; tick the ones coming back.' });
-    expect(html).toContain('<ul id="credit-line-serials-0-list" class="serial-picker__list credit-serials__list" aria-describedby="credit-line-serials-0-error">');
+    expect(html).toContain('<ul id="credit-line-serials-0-list" class="serial-picker__list credit-serials__list" tabindex="-1" aria-describedby="credit-line-serials-0-error">');
     expect(html).toContain('<p class="field-error credit-serials__error" id="credit-line-serials-0-error" role="alert">DEMO-IMEI-0004 can&#x27;t be returned');
     // The refusal stands in for the hint, so the two never stack.
     expect(html).not.toContain('Tick at least one');

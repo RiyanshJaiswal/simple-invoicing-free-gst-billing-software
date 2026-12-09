@@ -54,8 +54,30 @@ describe('creditNoteCreateBlocker (issue 1582)', () => {
     });
   });
 
+  it('targets the serial list and first tickable serial for a customer return with a serial first line', () => {
+    expect(creditNoteCreateBlocker({ ...ready, hasAmount: false, firstLineIsSerial: true })).toEqual({
+      message: 'Tick the serial numbers coming back.',
+      targetId: 'credit-line-serials-0-list',
+      focusTargetId: 'credit-line-serials-0-first',
+    });
+  });
+
+  it('keeps the quantity target for a normal first line or a supplier return', () => {
+    const expected = { message: 'Enter how many items are coming back.', targetId: 'credit-line-input-0' };
+    expect(creditNoteCreateBlocker({ ...ready, hasAmount: false, firstLineIsSerial: false })).toEqual(expected);
+    expect(creditNoteCreateBlocker({ ...ready, hasAmount: false, firstLineIsSerial: true, direction: 'inward' })).toEqual(expected);
+  });
+
+  it('does not block a serial return with an amount or skip earlier required fields', () => {
+    expect(creditNoteCreateBlocker({ ...ready, firstLineIsSerial: true })).toBeNull();
+    expect(creditNoteCreateBlocker({ ...ready, hasAmount: false, firstLineIsSerial: true, hasInvoice: false })).toEqual({
+      message: 'Pick the bill the goods came from.',
+      targetId: 'credit-note-first-invoice',
+    });
+  });
+
   it('asks for a discount amount for discount notes', () => {
-    expect(creditNoteCreateBlocker({ ...ready, hasAmount: false, creditNoteType: 'discount' })).toEqual({
+    expect(creditNoteCreateBlocker({ ...ready, hasAmount: false, creditNoteType: 'discount', firstLineIsSerial: true })).toEqual({
       message: 'Enter how much discount to give.',
       targetId: 'credit-line-input-0',
     });

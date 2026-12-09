@@ -30,6 +30,53 @@ async function demoInvoices(page: Page) {
 }
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  test(`quiet composer cancel actions at ${viewport.width}`, async ({ authedPage: page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize(viewport);
+    const { sales } = await demoInvoices(page);
+    const quotationId = await page.evaluate(async (invoice) => {
+      const response = await fetch('/api/quotations/', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, 'Content-Type': 'application/json',
+          'X-Company-Id': localStorage.getItem('active_company_id') || '' },
+        body: JSON.stringify({ document_type: 'quotation', ledger_id: invoice.ledger_id,
+          items: [{ product_id: invoice.items[0].product_id, quantity: 1, unit_price: 100 }] }),
+      });
+      if (!response.ok) throw new Error(await response.text());
+      return (await response.json()).id;
+    }, sales);
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((value) => localStorage.setItem('theme', value), theme);
+      for (const [query, name, primary] of [
+        [`from_quotation=${quotationId}`, 'Cancel conversion', 'Create invoice'],
+        [`edit_quotation=${quotationId}`, 'Cancel edit', 'Update quotation'],
+        [`edit=${sales.id}`, 'Cancel invoice edit', 'Update invoice'],
+      ]) {
+        await page.goto(`/invoices?${query}`);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        const cancel = page.getByRole('button', { name, exact: true });
+        await expect(cancel).toHaveClass('link-button link-button--tap');
+        await cancel.scrollIntoViewIfNeeded();
+        await expect(cancel).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        expect((await cancel.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(page.getByRole('button', { name: primary, exact: true })).toHaveClass(/button--primary/);
+        await page.screenshot({ path: test.info().outputPath(`cancel-${name.replaceAll(' ', '-')}-${viewport.width}-${theme}.png`) });
+        await cancel.click();
+        await expect(cancel).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Create invoice', exact: true })).toBeVisible();
+      }
+    }
+    const status = await page.evaluate(async (id) => {
+      const response = await fetch(`/api/quotations/${id}`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}`,
+          'X-Company-Id': localStorage.getItem('active_company_id') || '' },
+      });
+      if (!response.ok) throw new Error(await response.text());
+      return (await response.json()).status;
+    }, quotationId);
+    expect(status).toBe('open');
+  });
+
   test(`first-bill choices remain separate from quotation entry at ${viewport.width}`, async ({ authedPage: page }) => {
     await page.setViewportSize(viewport);
     // Control only the first-invoice lookup; catalogue/customer data and all

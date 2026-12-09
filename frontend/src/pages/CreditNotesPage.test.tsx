@@ -103,7 +103,7 @@ describe('credit-note create guidance (issue 1582)', () => {
   });
 
   it('scrolls to and focuses the first missing field before returning from submit', () => {
-    expect(source).toMatch(/if \(createBlocker\) \{\s*const target = document\.getElementById\(createBlocker\.targetId\);\s*target\?\.scrollIntoView\(\{ block: 'center' \}\);\s*target\?\.focus\(\);\s*return;/);
+    expect(source).toMatch(/if \(createBlocker\) \{\s*const target = document\.getElementById\(createBlocker\.targetId\);\s*target\?\.scrollIntoView\(\{ block: 'center' \}\);\s*const focusTarget = createBlocker\.focusTargetId\s*\? document\.getElementById\(createBlocker\.focusTargetId\) \?\? target\s*: target;\s*focusTarget\?\.focus\(\);\s*return;/);
   });
 
   it('routes customers without invoices back to the customer field', () => {

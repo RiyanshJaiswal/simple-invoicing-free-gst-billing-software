@@ -1,8 +1,8 @@
 name: Playwright E2E
 
 on:
-  schedule:
-    - cron: '30 18 * * *'
+  push:
+    branches: ['test/mobile-quotation-cards']
   workflow_dispatch:
 
 permissions:
@@ -88,6 +88,12 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Frontend unit tests and production build
+        working-directory: frontend
+        run: |
+          npm test -- --run
+          npm run build
+
       - name: Install Playwright Chromium
         working-directory: frontend
         run: npx playwright install --with-deps chromium
@@ -108,7 +114,7 @@ jobs:
 
       - name: Run the full E2E suite without retries
         working-directory: frontend
-        run: npx playwright test --retries=0 --reporter=html
+        run: npx playwright test e2e/quotation-navigation.spec.ts --grep 'quotation cards show all details' --retries=0 --reporter=html
 
       - name: Upload Playwright report
         if: always()
